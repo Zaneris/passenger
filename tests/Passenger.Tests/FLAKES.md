@@ -34,6 +34,13 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   Mac: a diff's Settings and a change's Roll back in Local History named in words of their own. **The IDE's**, and the test met it by
   chance: it looks at the tool windows as they stand, and Local History has a diff only where something had just changed a file of the
   folder. It makes a change and a comparison itself now, so it fails every time on the old words.
+- `ProblemsTests`' `Closed_files_elsewhere_analyzers_and_csharp15_report_diagnostics_as_built`, its step of a project made of what it
+  was, GitHub's Windows (53271663281, at 1eafc57b41): "As the folder opened, a project was analysed again made of what it was: Lib
+  analysed 2 times as it stands; App 1 time". **A race in the IDE**, as far as the code tells, the run's log not saying which ask came
+  when: the server's word that its solution moved lets go of every ask of its analysis, and a project let go of partway was analysed
+  from its start again though nothing of it had changed. **Proven** possible by a step that holds an analysis at its end while its ask
+  is let go and the next comes: the same analyzer ran twice before, once now that the next ask takes the analysis under way
+  (`AsBuilt.UnderWay`). The step that failed says the analysis's steps from now on.
 
 ## 2026-12-31
 

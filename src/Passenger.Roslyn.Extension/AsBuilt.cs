@@ -23,8 +23,8 @@ internal static class AsBuilt
     /// <summary>What a build would report under no file filter: hidden diagnostics and messages left out.</summary>
     private const SeverityFilter BuildFilter = SeverityFilter.Hidden | SeverityFilter.Info;
 
-    /// <summary>Each project's analyses, by the part asked for, worked out once as the server holds it.</summary>
-    private static readonly ConditionalWeakTable<Project, Analyses> Kept = new();
+    /// <summary>Each project's analysis under way, by the part asked for (<see cref="UnderWay"/>).</summary>
+    private static readonly SolutionKept<(ProjectId Project, Part Part), UnderWay> Running = new(static (solution, key) => solution.ContainsProject(key.Project));
 
     /// <summary>What of a project's analysis is asked for: the build's, by its analyzers, or what is reported into a file from elsewhere
     /// in the project (<see cref="ReportedElsewhere"/>), which each file asked about shares as well.</summary>
@@ -67,24 +67,59 @@ internal static class AsBuilt
     public static IDiagnosticSource ForProject(Project project, AnalyzerFilter filter) => new ProjectSource(project, filter);
 
     /// <summary>What a part of the project's analysis reports, by document, what lies in none apart: as done before where the
-    /// project is made of what it was (<see cref="Done"/>), which opening a file of it, as it stands, leaves it.</summary>
+    /// project is made of what it was (<see cref="Done"/>), which opening a file of it, as it stands, leaves it; and as it is being
+    /// worked out of the same already, for an ask since let go too (<see cref="UnderWay"/>).</summary>
     internal static async Task<Analysis> AnalyseAsync(Project project, Part part, CancellationToken cancel)
     {
         Checksum inputs = await InputsOfAsync(project, cancel).ConfigureAwait(false);
         ConcurrentDictionary<(ProjectId, Part), Pair> done = DoneUnder(project.Solution);
-        done.TryGetValue((project.Id, part), out Pair? kept);
-        if (kept?.Latest is { } latest && latest.Inputs == inputs)
+        ConcurrentDictionary<(ProjectId, Part), UnderWay> running = Running.Of(project.Solution);
+        UnderWay work;
+        // Looked for among those done and those under way at once: one ending meanwhile would be in neither.
+        lock (running)
         {
-            return latest.Found;
+            done.TryGetValue((project.Id, part), out Pair? kept);
+            if (kept?.Latest is { } latest && latest.Inputs == inputs)
+            {
+                return latest.Found;
+            }
+            if (kept?.Before is { } before && before.Inputs == inputs)
+            {
+                done[(project.Id, part)] = new Pair(before, kept.Latest);
+                return before.Found;
+            }
+            if (!running.TryGetValue((project.Id, part), out UnderWay? held) || held.Inputs != inputs || !held.Join())
+            {
+                held?.Overtaken();
+                running[(project.Id, part)] = held = new UnderWay(inputs, stop => part.Elsewhere ? ReportedElsewhere.AnalyseAsync(project, stop) : ComputeAsync(project, part.Filter, stop), Ended);
+            }
+            work = held;
         }
-        if (kept?.Before is { } before && before.Inputs == inputs)
+        try
         {
-            done[(project.Id, part)] = new Pair(before, kept.Latest);
-            return before.Found;
+            return await work.Found.WaitAsync(cancel).ConfigureAwait(false);
         }
-        Analysis found = await Kept.GetValue(project, static _ => new Analyses()).Of(project, part).GetValueAsync(cancel).ConfigureAwait(false);
-        done[(project.Id, part)] = new Pair((inputs, found), kept?.Latest);
-        return found;
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+        {
+            // Stopped just as it was joined.
+            return await AnalyseAsync(project, part, cancel).ConfigureAwait(false);
+        }
+        finally
+        {
+            work.Leave();
+        }
+
+        void Ended(UnderWay ended, Analysis? found)
+        {
+            lock (running)
+            {
+                if (running.TryRemove(new KeyValuePair<(ProjectId, Part), UnderWay>((project.Id, part), ended)) && found is not null)
+                {
+                    done.TryGetValue((project.Id, part), out Pair? kept);
+                    done[(project.Id, part)] = new Pair((inputs, found), kept?.Latest);
+                }
+            }
+        }
     }
 
     /// <summary>The analyses done in the solution's workspace, let go of where its fallback options or own analyzers are no
@@ -98,6 +133,13 @@ internal static class AsBuilt
             if (!Is(under.Options, solution.FallbackAnalyzerOptions) || !Is(under.Analyzers, solution.AnalyzerReferences))
             {
                 done.Clear();
+                // Those under way are of the options before: what they come to is their askers' alone.
+                ConcurrentDictionary<(ProjectId, Part), UnderWay> running = Running.Of(solution);
+                foreach (UnderWay before in running.Values)
+                {
+                    before.Overtaken();
+                }
+                running.Clear();
                 under.Options = new WeakReference<object>(solution.FallbackAnalyzerOptions);
                 under.Analyzers = new WeakReference<object>(solution.AnalyzerReferences);
             }
@@ -137,21 +179,83 @@ internal static class AsBuilt
     /// <summary>A project's analysis: its errors and warnings by document, those in no document apart.</summary>
     internal sealed record Analysis(ImmutableDictionary<DocumentId, ImmutableArray<DiagnosticData>> InDocuments, ImmutableArray<DiagnosticData> InNone);
 
-    /// <summary>A project's analyses, one for each part asked for.</summary>
-    private sealed class Analyses
+    /// <summary>A project's analysis being worked out, shared by every ask of the project made of the same. The client lets its asks
+    /// go and asks again at each word that the solution moved (its projects loaded, their generators run), and most projects are
+    /// then what they were: begun anew each time, a project was analysed twice as it stood. So it goes on for
+    /// <see cref="Unasked"/> after the last ask let go, and ends then, or once the project is asked about made of something else.</summary>
+    private sealed class UnderWay
     {
-        private readonly Dictionary<Part, AsyncLazy<Analysis>> byPart = [];
+        /// <summary>How long it goes on with nobody asking: longer than the next ask takes to come, its generators run first.</summary>
+        private static readonly TimeSpan Unasked = TimeSpan.FromSeconds(10);
 
-        public AsyncLazy<Analysis> Of(Project project, Part part)
+        /// <summary>At once, by the timer: an end made here would run <c>ended</c>, which takes the caller's lock, under this one's.</summary>
+        private static readonly TimeSpan AtOnce = TimeSpan.FromMilliseconds(1);
+
+        private readonly CancellationTokenSource stop = new();
+        private int asking = 1;
+        private bool overtaken;
+
+        /// <param name="ended">Told what it came to, null for nothing, before any ask hears it.</param>
+        public UnderWay(Checksum inputs, Func<CancellationToken, Task<Analysis>> work, Action<UnderWay, Analysis?> ended)
         {
-            lock (byPart)
+            Inputs = inputs;
+            Found = Task.Run(async () =>
             {
-                if (!byPart.TryGetValue(part, out AsyncLazy<Analysis>? lazy))
+                Analysis? found = null;
+                try
                 {
-                    byPart[part] = lazy = AsyncLazy.Create(static (state, cancel) => state.part.Elsewhere ? ReportedElsewhere.AnalyseAsync(state.project, cancel)
-                        : ComputeAsync(state.project, state.part.Filter, cancel), (project, part));
+                    return found = await work(stop.Token).ConfigureAwait(false);
                 }
-                return lazy;
+                finally
+                {
+                    ended(this, found);
+                }
+            });
+            // Its fault is each ask's own to hear, and no one's once all have let go.
+            UnawaitedWork.Dismiss(Found);
+        }
+
+        /// <summary>The checksum of what it is worked out from.</summary>
+        public Checksum Inputs { get; }
+
+        public Task<Analysis> Found { get; }
+
+        /// <summary>Takes one more ask; false where it was stopped already.</summary>
+        public bool Join()
+        {
+            lock (stop)
+            {
+                if (stop.IsCancellationRequested)
+                {
+                    return false;
+                }
+                asking++;
+                stop.CancelAfter(Timeout.InfiniteTimeSpan);
+                return true;
+            }
+        }
+
+        public void Leave()
+        {
+            lock (stop)
+            {
+                if (--asking == 0)
+                {
+                    stop.CancelAfter(overtaken ? AtOnce : Unasked);
+                }
+            }
+        }
+
+        /// <summary>The project is asked about made of something else, so nobody asks for this one again: it ends with the last ask it has.</summary>
+        public void Overtaken()
+        {
+            lock (stop)
+            {
+                overtaken = true;
+                if (asking == 0)
+                {
+                    stop.CancelAfter(AtOnce);
+                }
             }
         }
     }

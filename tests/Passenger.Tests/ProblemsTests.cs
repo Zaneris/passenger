@@ -145,6 +145,9 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             Flow.Step("a project made of what it was is not analysed again as the server loads it again, and an error written outside goes once a terminal's build follows its fix",
                 () => A_project_made_of_what_it_was_is_not_analysed_again_and_an_error_written_outside_goes_once_a_terminals_build_follows_its_fix(standalone));
             SwitchStandalone(standalone, standaloneDefaults, project.Kept);
+            Flow.Step("a project's analysis under way is taken by the next ask of it as it stands where the ask that began it was let go",
+                () => An_analysis_whose_ask_was_let_go_is_taken_by_the_next(standalone));
+            SwitchStandalone(standalone, standaloneDefaults, project.Kept);
             Flow.Step("an agent that asks for one file's problems after another has the project analysed once for them all, and again only for what it can see changed",
                 () => One_files_problems_after_anothers_cost_the_project_one_analysis(standalone));
         }
@@ -609,6 +612,42 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             + "suggestions, the unused field fades, and an analyzer of another file's tree is not run for the open file's project-wide diagnostics");
     }
 
+    /// <summary>The server's word that its solution moved lets go of every ask of its analysis, asked again at once: a project let go of
+    /// partway and still made of what it was is not analysed from its start again, which cost a person a second analysis of it
+    /// each time a load's word came then. An analyzer holds the analysis at its end while its ask is let go and another comes.</summary>
+    private static void An_analysis_whose_ask_was_let_go_is_taken_by_the_next(MainWindow window)
+    {
+        AnalyseSolution(window);
+        PassengerTools agent = new(window);
+        string second = Path.Combine(window.Folder!, "Lib", "Second.cs"), was = File.ReadAllText(second);
+        string held = TestFolders.Create("analysis-held-");
+        string[] Runs() => [.. Directory.GetFiles(held, "run-*").Select(f => Path.GetFileName(f).Split('-')[1])];
+        try
+        {
+            Ui.Await(agent.Diagnostics("Lib/Second.cs"), "the file's problems before", TimeSpan.FromMinutes(2));
+            File.WriteAllText(second, $"{was}// Held by {held}\n");
+            using CancellationTokenSource letGo = new();
+            // Of the file changed, which an agent's look waits for; the next of another, as the solution's moves make the project a new one.
+            Task asked = agent.Diagnostics("Lib/Second.cs", cancel: letGo.Token);
+            Ui.WaitFor(() => Runs().Length > 0, () => $"the project's analysis to come to its end, held there; its ask is {asked.Status}", TimeSpan.FromMinutes(2));
+            letGo.Cancel();
+            Ui.Await(asked.Ended(), "the ask let go");
+            Task<object> next = agent.Diagnostics("Lib/Counted.cs");
+            Ui.Hold(TimeSpan.FromMilliseconds(500), "a moment for the next ask to reach the server, which the analysis held hears");
+            File.WriteAllText(Path.Combine(held, "go"), string.Empty);
+            Ui.Await(next, "the next ask's answer", TimeSpan.FromMinutes(2));
+            // Solution-wide analysis runs an instance of its own beside the one that answers for a file: each once.
+            string[] runs = Runs();
+            Assert.True(runs.Length == runs.Distinct().Count(), $"A project whose analysis was let go of partway was analysed again as it stood: the analyzers that ran, by instance: {string.Join(", ", runs)}");
+        }
+        finally
+        {
+            File.WriteAllText(Path.Combine(held, "go"), string.Empty);
+            File.WriteAllText(second, was);
+            Ui.Settle();
+        }
+    }
+
     /// <summary>An agent asks for one file's problems after another: opening each makes the server's project a new one made of what
     /// it was, whose analysis by what reports into a file from elsewhere is taken as done (an analyzer counts them). A change in
     /// the app leaves the library's as it was, and one inside a method of the library the app's, which sees only what the library
@@ -694,7 +733,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             () => $"both projects' analyses counted {after}, with no error; the list holds [{Listed()}]", TimeSpan.FromMinutes(2));
         void AnalysedOnce(string after) => Assert.True(Counted("Lib") is { } lib && lib.EndsWith(" 1 times as it stands", StringComparison.Ordinal)
             && Counted("App") is { } app && app.EndsWith(" 1 times as it stands", StringComparison.Ordinal),
-            $"{after}, a project was analysed again made of what it was: the analyzer counting each project's analyses says [{Counted("Lib")}; {Counted("App")}]");
+            $"{after}, a project was analysed again made of what it was: the analyzer counting each project's analyses says [{Counted("Lib")}; {Counted("App")}]; its steps: {string.Join("; ", service.AnalysisSteps())}");
         Settled("as the folder opened");
         AnalysedOnce("As the folder opened");
 
@@ -759,6 +798,17 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
                     {
                         runs = (AppDomain.CurrentDomain.GetData("PSGR1 " + stands) as int? ?? 0) + 1;
                         AppDomain.CurrentDomain.SetData("PSGR1 " + stands, runs);
+                    }
+                    // Held where a file says so, until the test lets it go on, half a minute at most.
+                    string? held = end.Compilation.SyntaxTrees.Select(t => t.GetText().ToString().Split(new[] { "// Held by " }, StringSplitOptions.None))
+                        .FirstOrDefault(t => t.Length > 1)?[1].Trim();
+                    if (held != null)
+                    {
+                        System.IO.File.WriteAllText(System.IO.Path.Combine(held, "run-" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this) + "-" + Guid.NewGuid().ToString("N")), "");
+                        for (int i = 0; i < 600 && !System.IO.File.Exists(System.IO.Path.Combine(held, "go")); i++)
+                        {
+                            System.Threading.Thread.Sleep(50);
+                        }
                     }
                     SyntaxTree? counted = end.Compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath.EndsWith("Counted.cs", StringComparison.Ordinal));
                     if (counted != null)
