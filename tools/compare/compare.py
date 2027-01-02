@@ -4,7 +4,8 @@
 # folder of its own: never the person's. Every single value is a row of rows.csv; nothing is left out, a run that failed is a row that says so.
 #   window: in a real window on a display of its own (Xvfb), a repository never opened (not restored, not built), then the same opened again:
 #           what Meter.cs measures inside the app, and the memory the app and its language server hold once quiet.
-#   build:  the solution built through Passenger and by dotnet build in a shell, unchanged and with a line added to a library.
+#   build:  the solution built through Passenger and by dotnet build in a shell, unchanged and with a line added to a library, the first build of each
+#           (no MSBuild node there yet) apart from those after it.
 import argparse, csv, glob, json, os, platform, re, shutil, signal, subprocess, sys, time
 
 read = argparse.ArgumentParser()
@@ -55,7 +56,7 @@ def left():
 
 
 def environment(state):
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("PASSENGER_", "GIT_", "XDG_", "METER_", "MSBUILD", "VSTEST")) and k not in ("TMPDIR", "DOTNET_CLI_HOME", "DOTNET_STARTUP_HOOKS")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("PASSENGER_", "GIT_", "XDG_", "METER_", "MSBUILD", "VSTEST")) and k not in ("TMPDIR", "DOTNET_CLI_HOME", "DOTNET_STARTUP_HOOKS", "UseSharedCompilation", "RunAnalyzers", "DOTNET_CLI_USE_MSBUILD_SERVER")}
     env.update(PASSENGER_SETTINGS=state, AVALONIA_TELEMETRY_OPTOUT="1", DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
     return env
 
@@ -116,6 +117,16 @@ def end(process):
         except OSError:
             pass
     process.wait()
+
+
+def end_left():
+    """Ends what outlived its starter, MSBuild's nodes and the compiler's server: those whose own environment names a state folder only this script gives."""
+    for path in glob.glob("/proc/[0-9]*/environ"):
+        try:
+            if b"PASSENGER_SETTINGS=/tmp/compared/" in open(path, "rb").read():
+                os.kill(int(path.split("/")[2]), signal.SIGKILL)
+        except OSError:
+            pass
 
 
 def fresh(build):
@@ -183,8 +194,8 @@ def window(build, run, order, folder, kept, name, do):
             time.sleep(0.25)
         row(build, run, order, f"{name}, failed: time was up" + ("" if rested else " before it was open"), 0, "")
     finally:
-        picture(out + ".png")
         end(app)
+        end_left()
 
 
 def started(pid):
@@ -208,11 +219,6 @@ def memory(build, run, order, name, pid):
     row(build, run, order, f"{name}, memory once quiet: everything it started and itself", round(total, 1), "MB")
 
 
-def picture(path):
-    """The display as it was last, to look at what was measured."""
-    subprocess.run(["import", "-display", ":77", "-window", "root", path], capture_output=True) if shutil.which("import") else None
-
-
 class Agent:
     """Passenger with no window, asked to build as an agent asks it: the way its own Build command takes."""
 
@@ -224,6 +230,7 @@ class Agent:
         self.app.stdin.flush()
         names = [t["name"] for t in self.ask("tools/list", {})["tools"]]
         self.build = "project_build" if "project_build" in names else "build"
+        self.workspace = "ide_workspace" if "ide_workspace" in names else "workspace"
 
     def ask(self, method, params):
         self.n += 1
@@ -249,29 +256,54 @@ def built_by_shell(folder):
     return time.time() - at, done.returncode == 0, done.stdout[-300:]
 
 
+def edit(path, said):
+    """Changes a file as little as a build takes for a change: a comment on its first line, in place of the last one put there. What it declares
+    stays, so the projects using it need no compiling; at a file's end a repository's own style rules may refuse it."""
+    bom, text = (b"\xef\xbb\xbf", open(path, "rb").read())
+    had = text.startswith(bom)
+    text = text[len(bom):] if had else text
+    if text.startswith(b"// Measured "):
+        text = text.split(b"\n", 1)[1]
+    line = b"\r\n" if b"\r\n" in text else b"\n"
+    open(path, "wb").write((bom if had else b"") + f"// Measured {said}.".encode() + line + text)
+
+
 def building(build, run, order):
+    """Passenger and a shell apart, each from nothing that runs: its first build, then those after it, which find MSBuild's nodes and the compiler there.
+    The shell's are as anybody's dotnet build, MSBuild's server as the SDK has it; a version's column holds those made beside it, in its copy."""
     folder = fresh(build)
     kept = state(build, folder)
     agent = Agent(build, folder, kept)
     try:
         took, well, said = agent.built()
-        row(build, run, order, "build in Passenger: first, restored with it", round(took, 2), "s", "" if well else "failed: " + said)
+        row(build, run, order, "build in Passenger: the folder's very first, restoring", round(took, 2), "s", "" if well else "failed: " + said)
         quiet(agent.app.pid, 240)
-        library = os.path.join(folder, repo["library"])
-        for times in range(5):
-            for change in ("unchanged", "a library edited"):
-                for who, go in (("in Passenger", agent.built), ("in a shell", lambda: built_by_shell(folder))) if (times + run) % 2 else \
-                               (("in a shell", lambda: built_by_shell(folder)), ("in Passenger", agent.built)):
-                    if left() < 90:
-                        return
-                    if change != "unchanged":
-                        with open(library, "a", encoding="utf-8") as to:
-                            to.write(f"// Measured {run}.{times}, {who}.\n")
-                        time.sleep(3)
-                    took, well, said = go()
-                    row(build, run, order, f"build {who}: {change}", round(took, 2), "s", "" if well else "failed: " + said)
     finally:
         end(agent.app)
+        end_left()
+    for session in range(2):
+        for who in ("in Passenger", "in a shell") if (run + session) % 2 else ("in a shell", "in Passenger"):
+            change = ("unchanged", "a library edited")[session]
+            if left() < 120:
+                return
+            agent = Agent(build, folder, kept) if who == "in Passenger" else None
+            try:
+                if agent:
+                    agent.ask("tools/call", {"name": agent.workspace, "arguments": {}})
+                    quiet(agent.app.pid, 240)
+                for times in range(5):
+                    if left() < 60:
+                        return
+                    if session:
+                        edit(os.path.join(folder, repo["library"]), f"{run}.{times}, {who}")
+                        time.sleep(3)
+                    took, well, said = agent.built() if agent else built_by_shell(folder)
+                    which = "first since it started, no node there" if agent and not times else "first, no node there" if not times else "later, nodes there"
+                    row(build, run, order, f"build {who}, {change}: {which}", round(took, 2), "s", "" if well else "failed: " + said)
+            finally:
+                if agent:
+                    end(agent.app)
+                end_left()
 
 
 say("machine", MACHINE, "system", SYSTEM, "builds", json.dumps(builds), "repository", json.dumps(repo))

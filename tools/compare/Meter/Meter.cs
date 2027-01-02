@@ -176,12 +176,23 @@ internal sealed class Meter(string to, string scroll, int line)
         await TypedAsync("key in a comment", "// what a plain key costs, typed at an even pace by nobody in particular", idle);
         Press(Key.Enter);
         await Task.Delay(1000);
-        await TypedAsync("key in code", "string measured = value.ToString() + count.ToString() + name.Length;", idle);
+        await TypedAsync("key in code", "string measured = System.String.Concat(System.Environment.NewLine, System.String.Empty);", idle);
         Press(Key.Escape);
         Press(Key.Enter);
         await Task.Delay(2000);
         await CompletionAsync(poll);
+        await Task.Delay(1500);
+        Picture("typed");
         await ScrollAsync(idle);
+        Picture("scrolled");
+    }
+
+    /// <summary>The window as it stands, beside the rows, to look at what was measured.</summary>
+    private void Picture(string name)
+    {
+        using Avalonia.Media.Imaging.RenderTargetBitmap drawn = new(PixelSize.FromSize(window.ClientSize, 1));
+        drawn.Render(window);
+        drawn.Save($"{to}.{name}.png", new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
 
     /// <summary>What the meter itself allocates in the pause after a key, and in one look at whether a list is open.</summary>
