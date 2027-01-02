@@ -17,6 +17,9 @@ internal sealed class CapturedNames(ModuleMetadataReader module)
     private readonly Dictionary<string, string> reached = new(StringComparer.Ordinal);
     private string? me;
     private HashSet<string> members = [];
+
+    /// <summary>The frame's own parameters and locals, which hide a member of their name.</summary>
+    private HashSet<string> frames = [];
     private string? returned;
     private string own = "this";
 
@@ -25,7 +28,7 @@ internal sealed class CapturedNames(ModuleMetadataReader module)
     public static CapturedNames? Of(ModuleMetadataReader module, PEMethodSymbol method, ImmutableArray<LocalSymbol> locals, ImmutableSortedSet<int> inScope,
         Func<NamedTypeSymbol, HashSet<string>> instanceMembers)
     {
-        CapturedNames names = new(module);
+        CapturedNames names = new(module) { frames = [.. method.Parameters.Select(parameter => parameter.Name), .. locals.Select(local => local.Name).OfType<string>()] };
         // A temporary of the compiler's own has no name to be reached by.
         foreach (LocalSymbol local in locals.Where(local => !string.IsNullOrEmpty(local.Name)))
         {
@@ -56,7 +59,7 @@ internal sealed class CapturedNames(ModuleMetadataReader module)
 
     private string? Reached(SimpleNameSyntax name) => name.Identifier.ValueText is var written && written == returned && name.Parent is InvocationExpressionSyntax ? $"{own}.{written}"
         : reached.TryGetValue(written, out string? path) ? path
-        : me is not null && members.Contains(written) ? $"{me}.{name.WithoutTrivia().ToFullString()}" : null;
+        : me is not null && members.Contains(written) && !frames.Contains(written) ? $"{me}.{name.WithoutTrivia().ToFullString()}" : null;
 
     private void Add(string path, NamedTypeSymbol type, ImmutableSortedSet<int>? inScope, Func<NamedTypeSymbol, HashSet<string>> instanceMembers)
     {

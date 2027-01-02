@@ -137,6 +137,14 @@ public sealed class VisualBasicDebuggingTests
                 Dim add As Func(Of Integer) = Function() before + name.Length
                 Return add() + before ' stop in the async method
             End Function
+
+            Public Function Hide(first As Integer) As Integer
+                Dim put As Action(Of Integer) = Sub(Total)
+                                                    amounts.Add(Total + first) ' stop where a parameter hides a member
+                                                End Sub
+                put(2)
+                Return amounts.Count
+            End Function
         End Class
 
         Module Sums
@@ -154,6 +162,7 @@ public sealed class VisualBasicDebuggingTests
                     Console.WriteLine(line)
                 Next
                 till.LoadAsync("abc").Wait()
+                till.Hide(4)
             End Sub
         End Module
 
@@ -167,7 +176,7 @@ public sealed class VisualBasicDebuggingTests
         try
         {
             string file = Path.Combine(folder, "Program.vb");
-            string[] stops = ["' stop in With", "' stop in the inner lambda", "' stop in the iterator", "' stop in the async method"];
+            string[] stops = ["' stop in With", "' stop in the inner lambda", "' stop in the iterator", "' stop in the async method", "' stop where a parameter hides a member"];
             foreach (string stop in stops)
             {
                 window.Debugger.Breakpoints.Toggle(file, DebuggerRig.LineIn(file, stop));
@@ -216,6 +225,14 @@ public sealed class VisualBasicDebuggingTests
                 Assert.Equal(["add", "before: 3", "name: \"abc\"", "this"], Rows(window));
                 Assert.Equal("6", Asked(window, "before + name.Length"));
                 Assert.Equal("Till.Till.LoadAsync", RecordedName(window.BottomPanel.Debug.Frames[0].Name));
+            });
+            Flow.Step("a lambda's own parameter is read and set by its name where a member has it too, which Me still reaches", () =>
+            {
+                Next(window, file, stops[4], "first");
+                Assert.Equal("6", Asked(window, "Total + first"));
+                Assert.Equal("9", Asked(window, "Total = 9"));
+                Assert.Equal("19", Asked(window, "Total + this.Total"));
+                Assert.Equal("true", Asked(window, "amounts.Count > 0"));
             });
             Flow.Step("no recorded call is named by the compiler", () =>
             {
