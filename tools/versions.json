@@ -725,6 +725,20 @@
       "why": "the platform .NET for Android 37 builds against (platforms;android-37.0)",
       "reasoned": "2026-12-12",
       "below": "38"
+    },
+    {
+      "pin": "nuget:Porta.Pty",
+      "why": "2.2.8, out as 1.0.0's fourth preview was being prepared, waits for the move right after it, as the preview needs nothing of it",
+      "reasoned": "2027-01-02",
+      "below": "2.3",
+      "after": "1.0.0-preview.4"
+    },
+    {
+      "pin": "vim:VimTests' Vim",
+      "why": "9.2.1653, a patch of the hours 1.0.0's fourth preview was being prepared in, waits for the move right after it, as VimTests run on each Vim before it is named",
+      "reasoned": "2027-01-02",
+      "below": "9.3",
+      "after": "1.0.0-preview.4"
     }
   ],
   "upstream": [

@@ -8,7 +8,7 @@ its forms, its code and its Windows build stay as they are. The .NET SDK builds,
   <EnableWindowsTargeting>true</EnableWindowsTargeting>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.12" />
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.13" />
 </ItemGroup>
 ```
 
