@@ -15,7 +15,17 @@ internal sealed unsafe partial class MonthView
         public fixed ushort To[8];
     }
 
+    /// <summary>What its holder is told as it goes to another view (NMVIEWCHANGE): the one there was and the one there is.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Views
+    {
+        public Notice Told;
+        public int Before, Now;
+    }
+
     public const int Changed = -749, Settled = -746;
+
+    private const int ViewChanged = -750, LetGo = -16;
 
     /// <summary>The day chosen.</summary>
     public DateTime Chosen => at.Date;
@@ -109,7 +119,7 @@ internal sealed unsafe partial class MonthView
             case Common.MonthGetView:
                 return view;
             case Common.MonthSetView:
-                Look((int)l, chooses: false);
+                Look((int)l, chooses: true);
                 return 1;
             case Wm.KeyDown when view > 0 && Gone((int)w) is { } there:
                 ChooseCell(there);
@@ -227,7 +237,12 @@ internal sealed unsafe partial class MonthView
             return;
         }
         bool isOut = other > view;
+        Views told = new() { Told = new Notice { From = Window.Handle, Id = Window.Id, What = ViewChanged }, Before = view, Now = other };
         view = other;
+        if (Typed is null)
+        {
+            Desk.Tell(Window, Wm.Notify, Window.Id, (nint)(&told));
+        }
         if (chooses && isOut && Typed is null)
         {
             // Where not all of it can be chosen, what is stays.
@@ -254,6 +269,7 @@ internal sealed unsafe partial class MonthView
             {
                 at = Within(EndOf(pressed));
             }
+            Say(LetGo);
             Look(view + 1, chooses: true);
         }
         else if (view > 0)
@@ -261,8 +277,9 @@ internal sealed unsafe partial class MonthView
             if (CellAt(point) is { } cell)
             {
                 Take(Within(StandsFor(CellOf(cell).First)));
-                Look(view - 1, chooses: false);
                 Say(Changed);
+                Say(LetGo);
+                Look(view - 1, chooses: false);
             }
         }
         else if (DayAt(point) is { } day)

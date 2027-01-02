@@ -48,16 +48,82 @@ internal static unsafe class MonthGrids
                 foreach ((int view, string called) in new[] { (1, "a year"), (2, "ten years"), (3, "a hundred years") })
                 {
                     SendMessageW(calendar.Handle, SetView, 0, view);
-                    for (int i = 0; i < 40; i++)
-                    {
-                        Application.DoEvents();
-                        Thread.Sleep(15);
-                    }
+                    Rest();
                     Of(called, calendar, view);
                 }
             }
             form.Controls.Clear();
             calendar.Dispose();
+        }
+        Told();
+    }
+
+    /// <summary>A form that keeps what a calendar in it tells of (WM_NOTIFY): what by its number, and of a view the one before and the new one.</summary>
+    private sealed class Hearing : Form
+    {
+        public List<string> Heard { get; } = [];
+
+        protected override void WndProc(ref Message m)
+        {
+            const int Notify = 0x4E, ViewChanged = -750, At = 16;
+            if (m.Msg == Notify)
+            {
+                int what = *(int*)(m.LParam + At), before = *(int*)(m.LParam + At + 8), now = *(int*)(m.LParam + At + 12);
+                Heard.Add(what == ViewChanged ? $"view {before} to {now}" : $"{what}");
+            }
+            base.WndProc(ref m);
+        }
+    }
+
+    /// <summary>What it tells as it goes to another view: by the program, by a press on its title and on a cell, and by a key.</summary>
+    private static void Told()
+    {
+        const uint KeyDown = 0x100, ButtonDown = 0x201, ButtonUp = 0x202;
+        using Hearing form = new() { StartPosition = FormStartPosition.Manual, Location = new Point(60, 40), ClientSize = new Size(500, 300) };
+        MonthCalendar calendar = new() { Location = new Point(10, 10), TodayDate = new DateTime(2021, 6, 15), SelectionRange = new SelectionRange(new DateTime(2021, 6, 16), new DateTime(2021, 6, 16)) };
+        form.Controls.Add(calendar);
+        form.Show();
+        Rest();
+        foreach ((string by, Action does) in new (string, Action)[]
+        {
+            ("the program, to a year", () => SendMessageW(calendar.Handle, SetView, 0, 1)), ("the program, to the same", () => SendMessageW(calendar.Handle, SetView, 0, 1)),
+            ("the program, to a hundred years", () => SendMessageW(calendar.Handle, SetView, 0, 3)), ("the program, back to a month", () => SendMessageW(calendar.Handle, SetView, 0, 0)),
+            ("a press on its title", () => Press(113, 19)), ("another", () => Press(113, 19)), ("a press on a cell", () => Press(80, 85)), ("another on a cell", () => Press(80, 85)),
+            ("Ctrl and Up", () => Key(0x26)), ("Ctrl and Down", () => Key(0x28)),
+        })
+        {
+            form.Heard.Clear();
+            does();
+            Rest();
+            Program.Tell($"told as it is changed by {by}", form.Heard.Count == 0 ? "nothing" : string.Join(", ", form.Heard.Where(each => each != "-747")));
+        }
+
+        void Press(int x, int y)
+        {
+            SendMessageW(calendar.Handle, ButtonDown, 1, (y << 16) | x);
+            SendMessageW(calendar.Handle, ButtonUp, 0, (y << 16) | x);
+        }
+
+        void Key(int key)
+        {
+            byte[] held = new byte[256];
+            (byte[] before, held[0x11]) = ([.. held], 0x80);
+            SetKeyboardState(held);
+            SendMessageW(calendar.Handle, KeyDown, key, 1);
+            SetKeyboardState(before);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern int SetKeyboardState(byte[] held);
+
+    /// <summary>A calendar goes over to another view in its time.</summary>
+    private static void Rest()
+    {
+        for (int i = 0; i < 40; i++)
+        {
+            Application.DoEvents();
+            Thread.Sleep(15);
         }
     }
 
