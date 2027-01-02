@@ -30,9 +30,19 @@ internal static unsafe class ImageCalls
     public static int GdipCreateBitmapFromHBITMAP(nint handle, nint palette, nint* bitmap)
     {
         GdiBitmap from = Of<GdiBitmap>(handle);
+        if (from.Rows is { } own)
+        {
+            // Of the depth it has, its colors' very numbers kept, by which a program that locks its bits reads them.
+            from.Settle();
+            return Made(new GpImage(own.Copy()) { IsOfGdi = true }, bitmap);
+        }
+        if (from.BitCount != 32)
+        {
+            return from.BitCount == 1 ? Made(new GpImage(BlackAndWhite(from)) { IsOfGdi = true }, bitmap) : GenericError;
+        }
         if (from.Colors32 is not { } colors)
         {
-            return Made(new GpImage(Upright(from)) { Format = PixelFormat.Rgb32 }, bitmap);
+            return Made(new GpImage(Upright(from)) { Format = PixelFormat.Rgb32, IsOfGdi = true }, bitmap);
         }
         // How solid each is stays in the byte the format has no use for, by which .NET finds that the picture has any.
         PictureRows rows = new(from.Surface.Width, from.Surface.Height, PixelFormat.Rgb32);
@@ -40,7 +50,14 @@ internal static unsafe class ImageCalls
         {
             rows.Set(0, y, colors.AsSpan(y * rows.Width, rows.Width));
         }
-        return Made(new GpImage(rows), bitmap);
+        return Made(new GpImage(rows) { IsOfGdi = true }, bitmap);
+    }
+
+    private static PictureRows BlackAndWhite(GdiBitmap from)
+    {
+        PictureRows rows = new(from.Surface.Width, from.Surface.Height, PixelFormat.Indexed1) { Palette = [0xFF000000, 0xFFFFFFFF] };
+        PixelRows.Read(Upright(from).Bitmap, (y, pixels) => rows.Set(0, y, pixels));
+        return rows;
     }
 
     /// <summary>A copy of a picture of GDI's, its first row uppermost whichever way that keeps them.</summary>
@@ -248,8 +265,12 @@ internal static unsafe class ImageCalls
     /// <summary>ImageFlags: whether it has an alpha, its colors' kind, and that its resolution and its pixels' size are real.</summary>
     public static int GdipGetImageFlags(nint image, uint* flags)
     {
-        const uint HasAlpha = 0x2, IsRgb = 0x10, RealDpi = 0x1000, RealPixels = 0x2000, ReadOnly = 0x10000;
+        const uint HasAlpha = 0x2, IsRgb = 0x10, RealDpi = 0x1000, RealPixels = 0x2000, ReadOnly = 0x10000, OfGdi = 0x40000;
         GpImage held = I(image);
+        if (held.IsOfGdi)
+        {
+            return Give(flags, (PixelFormat.IsIndexed(held.Format) ? HasAlpha : 0) | IsRgb | RealPixels | ReadOnly | OfGdi);
+        }
         return Give(flags, held.File == FileFormat.Memory ? (PixelFormat.IsOpaque(held.Format) ? 0 : HasAlpha) : (IsSeenThrough(held) ? HasAlpha : 0) | IsRgb | RealDpi | RealPixels | ReadOnly);
     }
 

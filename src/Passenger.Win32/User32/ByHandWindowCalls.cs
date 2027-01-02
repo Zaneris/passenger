@@ -163,7 +163,9 @@ internal static unsafe class ByHandWindowCalls
         {
             return Outside;
         }
-        SKColor color = pixels.GetPixel((int)across, (int)down);
+        // What the program wrote into the bits itself is there as well.
+        Handles.Of<GdiBitmap>(drawn.State.Bitmap)?.Read(y + drawn.Offset.Y, y + drawn.Offset.Y + 1);
+        SKColor color = pixels.GetPixel((int)across, drawn.Surface.RowAt((int)down));
         return (uint)(color.Red | (color.Green << 8) | (color.Blue << 16));
     }
 

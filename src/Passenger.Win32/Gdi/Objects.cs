@@ -145,16 +145,90 @@ internal sealed unsafe class GdiBitmap(Surface surface) : GdiObject, IGivenBack
     /// <summary>How many of its rows were read from its bits, which a test holds to those that were drawn.</summary>
     internal long RowsRead { get; private set; }
 
+    /// <summary>The format GDI+ knows its bits by.</summary>
+    public int Format => BitCount switch
+    {
+        1 => PixelFormat.Indexed1, 4 => PixelFormat.Indexed4, 8 => PixelFormat.Indexed8, 24 => PixelFormat.Rgb24, 16 => HasMoreGreen ? PixelFormat.Rgb565 : PixelFormat.Rgb555, _ => PixelFormat.Rgb32,
+    };
+
+    /// <summary>Whether its 16 bits give green one more than the others, as its masks say.</summary>
+    public bool HasMoreGreen { get; init; }
+
+    private PictureRows? rows;
+
+    /// <summary>Its bits in the program's memory as rows, the uppermost first; null where they don't lie there, or are its surface's own.</summary>
+    public PictureRows? Rows => Bits == 0 || BitCount == 32 ? null : AllRows;
+
+    /// <summary>The same where they do lie there, of 32 bits too.</summary>
+    public PictureRows AllRows => rows ??= IsBottomUp
+        ? new PictureRows(Surface.Width, Surface.Height, Format, -Stride, (byte*)Bits + ((nint)Stride * (Surface.Height - 1))) { Palette = Named() }
+        : new PictureRows(Surface.Width, Surface.Height, Format, Stride, (byte*)Bits) { Palette = Named() };
+
+    /// <summary>As many colors as its bits can name, black where its table ends before.</summary>
+    private uint[] Named() => BitCount > 8 ? [] : [.. Enumerable.Range(0, 1 << BitCount).Select(at => (at < Colors.Length ? Colors[at] : 0) | 0xFF000000)];
+
+    /// <summary>How often its surface had been drawn on as its bits and it were the same last, as they are at first.</summary>
+    private int settled = surface.Times;
+
+    /// <summary>Those this thread has drawn on whose bits haven't what was drawn yet.</summary>
+    [ThreadStatic]
+    private static HashSet<GdiBitmap>? unsettled;
+
+    /// <summary>Has the bits of all this thread has drawn on hold what was drawn: a program asks for it before it reads them itself.</summary>
+    public static void SettleAll()
+    {
+        foreach (GdiBitmap each in unsettled?.ToArray() ?? [])
+        {
+            each.Settle();
+        }
+    }
+
+    /// <summary>Writes what was drawn on it into its bits, in their own format, as GDI draws there alone: before anybody reads them, and as it leaves what it is drawn on by.</summary>
+    public void Settle()
+    {
+        if (Rows is { } into && settled != Surface.Times)
+        {
+            settled = Surface.Times;
+            unsettled?.Remove(this);
+            uint[] had = new uint[Surface.Width];
+            PixelRows.Read(Surface.Bitmap, (y, pixels) =>
+            {
+                // Only those that are others now: of two names for one color the bits keep the one they have.
+                into.Colors(0, y, had);
+                for (int x = 0; x < pixels.Length; x++)
+                {
+                    int from = x;
+                    while (x < pixels.Length && pixels[x] != had[x])
+                    {
+                        x++;
+                    }
+                    if (x > from)
+                    {
+                        into.Set(from, y, pixels[from..x]);
+                    }
+                }
+            });
+        }
+    }
+
+    /// <summary>Takes what the program wrote into its bits since they were settled, for it to be drawn over.</summary>
+    public void TakeOver()
+    {
+        if (settled == Surface.Times)
+        {
+            (unsettled ??= []).Add(this);
+            Read();
+        }
+    }
+
     /// <summary>Its pixels read from its bits, which the program may have written, or those of the rows from one on up to another: only those of 32 bits are its surface's own.</summary>
     public void Read(int from = 0, int to = int.MaxValue)
     {
-        if (Bits != 0 && BitCount != 32)
+        if (Rows is { } held)
         {
+            Settle();
             RowsRead += Math.Max(0, Math.Min(to, Surface.Height) - Math.Max(0, from));
-            fixed (uint* colors = Colors)
-            {
-                Dib.Read(Surface.Bitmap, (byte*)Bits, BitCount, colors, IsBottomUp, from, to);
-            }
+            PixelRows.Fill(Surface.Bitmap, (y, pixels) => held.Colors(0, y, pixels), from, to);
         }
     }
 }

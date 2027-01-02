@@ -1,5 +1,3 @@
-using SkiaSharp;
-
 namespace Passenger.Win32;
 
 /// <summary>Device-independent bitmaps' rows read into Skia's pixels, whatever their depth.</summary>
@@ -31,20 +29,5 @@ internal static unsafe class Dib
             default:
                 throw new NotSupportedException($"a bitmap of {bits} bits a pixel");
         }
-    }
-
-    /// <summary>The rows read into a picture as high as they are, or those of them from one on up to another, opaque throughout.</summary>
-    public static void Read(SKBitmap into, byte* bits, int depth, uint* colors, bool bottomUp, int from = 0, int to = int.MaxValue)
-    {
-        int stride = StrideOf(into.Width, depth);
-        int height = into.Height;
-        PixelRows.Fill(into, (y, pixels) =>
-        {
-            byte* row = bits + ((nint)(bottomUp ? height - 1 - y : y) * stride);
-            for (int x = 0; x < pixels.Length; x++)
-            {
-                pixels[x] = At(row, x, depth, colors) | 0xFF000000;
-            }
-        }, from, to);
     }
 }

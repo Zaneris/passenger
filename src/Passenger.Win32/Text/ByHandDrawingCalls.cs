@@ -196,8 +196,12 @@ internal static unsafe class ByHandDrawingCalls
         return GdiRegion.KindOf(clip);
     }
 
-    /// <summary>What is drawn is there at once, without being asked for.</summary>
-    public static int GdiFlush() => 1;
+    /// <summary>What is drawn is there at once, but in the bits of a bitmap in another format than the screen's.</summary>
+    public static int GdiFlush()
+    {
+        GdiBitmap.SettleAll();
+        return 1;
+    }
 
     public static int GetDCOrgEx(nint context, Point* into)
     {

@@ -59,6 +59,9 @@ internal sealed unsafe class GpImage : IGivenBack
     public int Width { get; private set; }
     public int Height { get; private set; }
 
+    /// <summary>Whether it was made of a bitmap of GDI's, which its flags say.</summary>
+    public bool IsOfGdi { get; init; }
+
     public void GivenBack()
     {
         if (surface?.IsOfThisThread != false)

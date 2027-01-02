@@ -98,7 +98,7 @@ internal sealed class SeenThrough
         // What of the part lies beside the bitmap stays clear.
         for (int y = Math.Max(0, -top); y < made.Height && top + y < surface.Bitmap.Height; y++)
         {
-            uint* source = (uint*)surface.Bitmap.GetAddress(0, top + y), into = (uint*)made.GetAddress(0, y);
+            uint* source = (uint*)surface.Bitmap.GetAddress(0, surface.RowAt(top + y)), into = (uint*)made.GetAddress(0, y);
             for (int x = Math.Max(0, -left); x < made.Width && left + x < surface.Bitmap.Width; x++)
             {
                 uint color = source[left + x], solid = !byPixel ? byte.MaxValue : isInBits ? color >> 24 : held?.SeenThrough is { } picture ? picture.GetPixel(left + x, top + y).Alpha : byte.MaxValue;

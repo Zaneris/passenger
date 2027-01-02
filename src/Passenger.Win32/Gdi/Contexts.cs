@@ -29,6 +29,7 @@ internal static unsafe class Contexts
     {
         // A document nobody ended is given up with its printer's context.
         DeviceContext.Of(context)?.Printing?.Dispose();
+        Handles.Of<GdiBitmap>(DeviceContext.Of(context)?.State.Bitmap ?? 0)?.Settle();
         return DeviceContext.Of(context) is not null && Handles.Remove(context) ? 1 : 0;
     }
 
@@ -78,6 +79,7 @@ internal static unsafe class Contexts
                 break;
             case GdiBitmap bitmap when held.IsMemory:
                 (before, state.Bitmap) = (state.Bitmap == 0 ? Stock.Bitmap : state.Bitmap, handle);
+                Handles.Of<GdiBitmap>(before)?.Settle();
                 held.Surface = bitmap.Surface;
                 break;
             case GdiRegion:

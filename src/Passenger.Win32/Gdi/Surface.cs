@@ -56,12 +56,16 @@ internal sealed class Surface : IDisposable
     {
         get
         {
+            Before?.Invoke();
             IsDrawnOn = true;
             Times++;
             user = Environment.CurrentManagedThreadId;
             return page?.Canvas ?? shown.Canvas;
         }
     }
+
+    /// <summary>What is to be done before each that takes what draws on it, where its pixels are somebody's own.</summary>
+    public Action? Before { get; set; }
 
     /// <summary>How often somebody took what draws on it.</summary>
     public int Times { get; private set; }
@@ -130,6 +134,9 @@ internal sealed class Surface : IDisposable
     /// <summary>Whether its first row in memory is its lowest (a DIB of a positive height): drawn turned over, so a reader of its
     /// bits finds them so.</summary>
     public bool IsBottomUp { get; private init; }
+
+    /// <summary>Where a row of its bitmap, counted from above as it is seen, lies in it.</summary>
+    public int RowAt(int row) => IsBottomUp ? Bitmap.Height - 1 - row : row;
 
     /// <summary>Takes the memory a program writes its rows into along as it goes, where its own pixels lie elsewhere.</summary>
     public Surface With(OwnBits memory)

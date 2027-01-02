@@ -157,7 +157,8 @@ internal static unsafe class IconCalls
     public static nint CopyImage(nint image, uint kind, int width, int height, uint flags)
     {
         const uint Bitmap = 0;
-        return kind == Bitmap && Handles.Of<GdiBitmap>(image) is { } bitmap ? Handles.Add(new GdiBitmap(new Surface(bitmap.Surface.Bitmap.Copy(), bitmap.Surface.Scale, bitmap.Surface.IsOpaque)) { BitCount = bitmap.BitCount })
+        return kind == Bitmap && Handles.Of<GdiBitmap>(image) is { } bitmap
+            ? Handles.Add(new GdiBitmap(bitmap.Bits != 0 ? ImageCalls.Upright(bitmap) : new Surface(bitmap.Surface.Bitmap.Copy(), bitmap.Surface.Scale, bitmap.Surface.IsOpaque)) { BitCount = bitmap.BitCount })
             : Of(image) is { } held ? Handles.Add(held.At(width, height)) : 0;
     }
 

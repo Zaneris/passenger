@@ -493,3 +493,13 @@ making | a list box alone | it is laid out once before it has its font as well
 making | a list box added | the same
 making | a progress bar alone | it changes its style to what it has already
 making | a progress bar added | the same
+depths | a section of 4 from its top: drawn on | of two names its palette has for one color the bits keep the one they had
+depths | a section of 4 from its top: filled | of two names its palette has for one color the bits keep the one they had
+depths | a section of 8 from its foot: drawn on | of two names its palette has for one color the bits keep the one they had
+depths | a section of 8 from its foot: filled | of two names its palette has for one color the bits keep the one they had
+depths | a section of 8 from its top: drawn on | of two names its palette has for one color the bits keep the one they had
+depths | a section of 8 from its top: filled | of two names its palette has for one color the bits keep the one they had
+depths | a section of 32 from its foot: drawn on | the byte 32 bits have no use for is 255 where something was drawn, and 0 on Windows
+depths | a section of 32 from its foot: filled | the byte 32 bits have no use for is 255 where something was drawn, and 0 on Windows
+depths | a section of 32 from its top: drawn on | the byte 32 bits have no use for is 255 where something was drawn, and 0 on Windows
+depths | a section of 32 from its top: filled | the byte 32 bits have no use for is 255 where something was drawn, and 0 on Windows
