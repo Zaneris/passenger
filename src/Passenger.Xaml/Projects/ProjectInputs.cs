@@ -710,21 +710,24 @@ public sealed record ProjectInputs(
         string bin = Path.Combine(Folder, "bin");
         if (Directory.Exists(bin))
         {
-            found.AddRange(names.SelectMany(name => Directory.EnumerateFiles(bin, name, SearchOption.AllDirectories)).Where(f => chosen is null || InFolderOf(f, chosen, bin)));
+            found.AddRange(names.SelectMany(name => BuiltIn(bin, name)).Where(f => chosen is null || InFolderOf(f, chosen, bin)));
         }
         string project = Path.GetFileNameWithoutExtension(ProjectPath);
         foreach (string at in FoldersUp.From(Folder))
         {
             if (FoldersUp.Found(at, Path.Combine("artifacts", "bin", project)) is { } artifacts && Directory.Exists(artifacts))
             {
-                found.AddRange(names.SelectMany(name => Directory.EnumerateFiles(artifacts, name, SearchOption.AllDirectories)).Where(f => chosen is null || InFolderOf(f, chosen, artifacts)));
+                found.AddRange(names.SelectMany(name => BuiltIn(artifacts, name)).Where(f => chosen is null || InFolderOf(f, chosen, artifacts)));
                 break;
             }
         }
-        return [.. found.Where(f => (netFramework || File.Exists(Path.ChangeExtension(f, ".deps.json")))
-                && !f.Contains($"{Path.DirectorySeparatorChar}ref{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .OrderByDescending(File.GetLastWriteTimeUtc)];
+        return [.. found.Where(f => netFramework || File.Exists(Path.ChangeExtension(f, ".deps.json"))).OrderByDescending(File.GetLastWriteTimeUtc)];
     }
+
+    /// <summary>The assemblies of a name a folder of builds holds at any depth, but reference assemblies, in a ref folder below
+    /// it: one above it, as a person names theirs, says nothing of a build.</summary>
+    public static IEnumerable<string> BuiltIn(string output, string name) =>
+        Directory.EnumerateFiles(output, name, SearchOption.AllDirectories).Where(f => PathNames.Relative(f, output)?.Split('/').Contains("ref") != true);
 
     /// <summary>Whether a C# file is one of the project's own, as <see cref="SourceFiles"/> reads them, there now or not.</summary>
     public bool Compiles(string path) => path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && ProjectFolders.Holds(Folder, path);

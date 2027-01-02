@@ -77,10 +77,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
     /// XAML Preview makes (<see cref="PlainBuild"/>), the newest written. Read off the window's thread.</summary>
     internal static string? Newest(ProjectInputs inputs)
     {
-        string reference = $"{Path.DirectorySeparatorChar}ref{Path.DirectorySeparatorChar}";
-        IEnumerable<string> Under(string folder) => Directory.Exists(folder)
-            ? Directory.EnumerateFiles(folder, inputs.AssemblyName + ".dll", SearchOption.AllDirectories).Where(f => !f.Contains(reference, StringComparison.Ordinal))
-            : Enumerable.Empty<string>();
+        IEnumerable<string> Under(string folder) => Directory.Exists(folder) ? ProjectInputs.BuiltIn(folder, inputs.AssemblyName + ".dll") : [];
         string[] found = [.. Under(Path.Combine(inputs.Folder, "bin")), .. Under(Path.Combine(PlainFolder(inputs.ProjectPath), "bin"))];
         if (XamlPreview.Output(inputs, configured: false) is { } output)
         {

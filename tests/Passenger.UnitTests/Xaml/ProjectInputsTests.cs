@@ -33,6 +33,7 @@ public sealed class ProjectInputsTests : IDisposable
         ("a net framework target reads its reference assemblies while the build previewed stays the one named", Apart(A_net_framework_target_reads_its_reference_assemblies_while_the_build_previewed_stays_the_one_named)),
         ("a global usings file that cannot be read leaves the project read without its implicit usings", Apart(A_global_usings_file_that_cannot_be_read_leaves_the_project_read_without_its_implicit_usings)),
         ("a restore whose members are of other kinds reads as far as it can rather than throw", Apart(A_restore_whose_members_are_of_other_kinds_reads_as_far_as_it_can_rather_than_throw)),
+        ("a project below a folder named ref has its builds and none of their reference assemblies", Apart(A_project_below_a_folder_named_ref_has_its_builds_and_none_of_their_reference_assemblies)),
         ("a build is of a framework by its folder under the output alone", Apart(A_build_is_of_a_framework_by_its_folder_under_the_output_alone)));
 
     private void The_framework_chosen_reads_its_own_targets_packages_shared_frameworks_and_usings(string first, string second)
@@ -124,6 +125,20 @@ public sealed class ProjectInputsTests : IDisposable
         ProjectInputs dotnet = ProjectInputs.Read(project, null,
             new ProjectEvaluation(assets, null, new Dictionary<string, string>()) { TargetFramework = "net10.0-windows", PreviewFramework = "net10.0-windows" });
         Assert.Empty(dotnet.References);
+    }
+
+    /// <summary>A project that lies below a folder named ref has its builds, in its own bin or an artifacts folder, but for the
+    /// reference assemblies in a ref folder of the output's own (#4146).</summary>
+    private void A_project_below_a_folder_named_ref_has_its_builds_and_none_of_their_reference_assemblies()
+    {
+        string project = Write("ref/App/App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+        foreach (string built in (string[])["ref/App/bin/Debug/net10.0", "ref/App/bin/Debug/net10.0/ref", "ref/artifacts/bin/App/debug", "ref/artifacts/bin/App/debug/ref"])
+        {
+            Write($"{built}/App.dll", string.Empty);
+            Write($"{built}/App.deps.json", "{}");
+        }
+        Assert.Equal(["ref/App/bin/Debug/net10.0/App.dll", "ref/artifacts/bin/App/debug/App.dll"],
+            ProjectInputs.Read(project, null).Builds().Select(b => Passenger.Core.PathNames.Relative(b, root)).Order(StringComparer.Ordinal));
     }
 
     /// <summary>A GlobalUsings.g.cs listed but not read (taken away by a clean between the two, here a link to no file; on
